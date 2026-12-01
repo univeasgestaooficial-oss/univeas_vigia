@@ -2570,15 +2570,14 @@ async def listar_diario_consolidado_admin(
                         continue
 
                     dados_lanc = agregado.get((a["id"], cid, nome_disc.strip().upper()), {"faltas": 0, "notas": {}})
+
                     avals_raw = disc.get("avaliacoes", ["Primeira avaliação", "Segunda avaliação"])
                     avals = [
                         av.get("tipo") if isinstance(av, dict) else av
                         for av in avals_raw
                     ]
-                    pesos_map = {
-                        (av.get("tipo") if isinstance(av, dict) else av): (float(av.get("peso", 1) or 1) if isinstance(av, dict) else 1.0)
-                        for av in avals_raw
-                    }
+
+
                     media_calc, sit_calc = _calcular_media_backend(dados_lanc["notas"], avals_raw)
                     media_final = dados_lanc.get("media_salva") if dados_lanc.get("media_salva") is not None else media_calc
                     sit_final = dados_lanc.get("situacao_salva") or sit_calc
@@ -2595,7 +2594,6 @@ async def listar_diario_consolidado_admin(
                         "modulo": nome_disc,
                         "periodo": periodo or "Módulo Único",
                         "avaliacoes_previstas": avals,
-                        "pesos_avaliacoes": pesos_map,
                         "faltas": dados_lanc["faltas"],
                         "notas": dados_lanc["notas"],
                         "media": media_final,
@@ -3090,28 +3088,6 @@ def validar_token_aluno(authorization: str):
     return authorization.replace("Bearer aluno_", "")
 
 
-def extrair_peso_nota_firestore(chave_nota: str, avaliacoes_config: list) -> float:
-    if not isinstance(avaliacoes_config, list) or not avaliacoes_config:
-        return 1.0
-
-    if chave_nota.startswith("av_"):
-        partes = chave_nota.split("_", 2)
-        if len(partes) >= 2 and partes[1].isdigit():
-            idx = int(partes[1])
-            if 0 <= idx < len(avaliacoes_config):
-                av = avaliacoes_config[idx]
-                if isinstance(av, dict):
-                    return float(av.get("peso", 1) or 1)
-
-    chave_upper = chave_nota.strip().upper()
-    for av in avaliacoes_config:
-        if isinstance(av, dict):
-            tipo_av = str(av.get("tipo") or av.get("nome") or "").strip().upper()
-            if tipo_av == chave_upper:
-                return float(av.get("peso", 1) or 1)
-    return 1.0
-
-
 @app.get("/api/v1/aluno/dashboard")
 async def obter_dashboard_aluno(authorization: str = Header(None)):
     checar_db()
@@ -3305,22 +3281,18 @@ async def obter_boletim_aluno(curso_id: str, authorization: str = Header(None)):
 
             avaliacoes_config = disc_matriz.get("avaliacoes", [])
             avaliacoes_previstas = []
-            pesos_avaliacoes = {}
 
             if isinstance(avaliacoes_config, list) and len(avaliacoes_config) > 0:
                 for av in avaliacoes_config:
                     if isinstance(av, dict):
                         tipo_av = av.get("tipo") or av.get("nome")
-                        peso_av = float(av.get("peso", 1) or 1)
                         if tipo_av:
                             avaliacoes_previstas.append(tipo_av)
-                            pesos_avaliacoes[tipo_av] = peso_av
                     elif isinstance(av, str):
                         avaliacoes_previstas.append(av)
-                        pesos_avaliacoes[av] = 1.0
             else:
                 avaliacoes_previstas = ["AV1", "AV2", "Final"]
-                pesos_avaliacoes = {"AV1": 1.0, "AV2": 1.0, "Final": 1.0}
+
 
             media_final, situacao_calc = _calcular_media_backend(dados_lancados["notas"], avaliacoes_config)
             situacao = "Em Recuperação" if situacao_calc == "Recuperação" else situacao_calc
@@ -3366,7 +3338,6 @@ async def obter_boletim_aluno(curso_id: str, authorization: str = Header(None)):
                 "media_final": media_final,
                 "situacao": situacao,
                 "notas": dados_lancados["notas"],
-                "pesos_avaliacoes": pesos_avaliacoes,
                 "historico_aulas": aulas_ordenadas,
                 "ementa": ementa_oficial,
                 "foto_modulo": foto_oficial,
@@ -3451,9 +3422,6 @@ async def listar_notificacoes_aluno(authorization: str = Header(None)):
 
     notificacoes.sort(key=lambda x: x.get("data_envio", ""), reverse=True)
     return notificacoes
-
-
-import re  # garanta este import no topo do arquivo, se ainda não houver
 
 @app.get("/api/v1/aluno/perfil")
 async def obter_perfil_aluno(authorization: str = Header(None)):
