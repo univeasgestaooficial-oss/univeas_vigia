@@ -556,18 +556,20 @@
                                 <h5 class="text-sm font-bold text-gray-800 flex items-center">
                                     <span class="w-1 h-4 bg-teal-500 rounded mr-2 inline-block"></span> Grade Curricular e Módulos do Curso
                                 </h5>
-                                <button type="button" onclick="adicionarDisciplina()" class="w-full sm:w-auto justify-center bg-teal-50 text-teal-700 hover:bg-teal-100 border border-teal-200 px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center">
-                                    <i data-feather="plus" class="h-4 w-4 mr-1"></i> Adicionar Módulo
-                                </button>
                             </div>
                             <div id="container-disciplinas" class="space-y-4"></div>
                         </div>
 
                         <input type="hidden" id="disciplinas_json" name="disciplinas_json">
 
-                        <div class="flex flex-col-reverse sm:flex-row justify-end gap-3 pt-6 border-t border-gray-100">
-                            <button type="reset" class="w-full sm:w-auto bg-gray-100 text-gray-600 px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider hover:bg-gray-200 transition">Cancelar</button>
-                            <button type="submit" class="w-full sm:w-auto bg-teal-500 text-white px-8 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider hover:bg-teal-600 transition shadow-sm">Registrar Curso</button>
+                        <div class="flex flex-col-reverse sm:flex-row items-center justify-between gap-3 pt-6 border-t border-gray-100">
+                            <button type="button" onclick="adicionarDisciplina()" class="w-full sm:w-auto justify-center bg-teal-50 text-teal-700 hover:bg-teal-100 border border-teal-200 px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition flex items-center">
+                                <i data-feather="plus" class="h-4 w-4 mr-1.5"></i> Adicionar Módulo
+                            </button>
+                            <div class="flex flex-col-reverse sm:flex-row gap-3 w-full sm:w-auto">
+                                <button type="reset" class="w-full sm:w-auto bg-gray-100 text-gray-600 px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider hover:bg-gray-200 transition">Cancelar</button>
+                                <button type="submit" class="w-full sm:w-auto bg-teal-500 text-white px-8 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider hover:bg-teal-600 transition shadow-sm">Registrar Curso</button>
+                            </div>
                         </div>
                     </form>
                 </div>
