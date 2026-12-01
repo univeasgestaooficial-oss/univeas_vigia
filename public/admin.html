@@ -745,10 +745,7 @@
                         <div class="md:col-span-2">
                             <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">3. Etapa / Período</label>
                             <select id="diario-select-periodo" class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm bg-white focus:outline-teal-500 font-medium">
-                                <option value="1º Bimestre">1º Bimestre</option>
-                                <option value="2º Bimestre">2º Bimestre</option>
-                                <option value="Módulo Único">Módulo Único</option>
-                                <option value="Recuperação">Recuperação</option>
+                                <option value="">Selecione o curso...</option>
                             </select>
                         </div>
                         <div class="md:col-span-2 flex items-end">
@@ -1418,12 +1415,24 @@ async function initDiarioEletronico() {
     selectCurso.innerHTML = opts;
 }
 
+function formatarDataBrDiario(dataStr) {
+    if (!dataStr) return '';
+    const str = String(dataStr).trim();
+    if (/^\d{4}-\d{2}-\d{2}/.test(str)) {
+        const [a, m, d] = str.slice(0, 10).split('-');
+        return `${d}/${m}/${a}`;
+    }
+    return str;
+}
+
 function atualizarModulosDiario() {
     const cursoId = document.getElementById('diario-select-curso').value;
     const selectModulo = document.getElementById('diario-select-modulo');
+    const selectPeriodo = document.getElementById('diario-select-periodo');
 
     if (!cursoId) {
         selectModulo.innerHTML = '<option value="">Selecione um curso primeiro...</option>';
+        selectPeriodo.innerHTML = '<option value="">Selecione o curso...</option>';
         pautaAtualDiario = [];
         document.getElementById('diario-info-bar')?.classList.add('hidden');
         document.getElementById('tabela-diario').innerHTML =
@@ -1440,21 +1449,76 @@ function atualizarModulosDiario() {
         grade = typeof raw === 'string' ? JSON.parse(raw) : raw;
     } catch (e) { console.error(e); }
 
+    const periodosMap = new Map();
+
     if (!grade || grade.length === 0) {
-        selectModulo.innerHTML = '<option value="Geral">Módulo Geral / Único</option>';
+        selectModulo.innerHTML = '<option value="Geral" data-semestre="Módulo Único" data-inicio="" data-fim="">Módulo Geral / Único</option>';
+        periodosMap.set('Módulo Único', '');
     } else {
-        let opts = '';
+        let optsMod = '';
         grade.forEach((mod, idx) => {
             const nomeMod = mod.nome || `Módulo ${idx + 1}`;
-            const sem = mod.semestre ? ` (${mod.semestre})` : '';
-            opts += `<option value="${nomeMod}">${nomeMod}${sem}</option>`;
+            const sem = (mod.semestre || 'Módulo Único / Geral').trim();
+            const dtIniBr = formatarDataBrDiario(mod.data_inicio);
+            const dtFimBr = formatarDataBrDiario(mod.data_fim);
+            const intervaloStr = (dtIniBr && dtFimBr) ? `${dtIniBr} a ${dtFimBr}` : (dtIniBr || dtFimBr || '');
+
+            if (!periodosMap.has(sem) && intervaloStr) {
+                periodosMap.set(sem, intervaloStr);
+            } else if (!periodosMap.has(sem)) {
+                periodosMap.set(sem, '');
+            }
+
+            optsMod += `<option value="${nomeMod}" data-semestre="${sem}" data-inicio="${dtIniBr}" data-fim="${dtFimBr}">${nomeMod} (${sem})</option>`;
         });
-        selectModulo.innerHTML = opts;
+        selectModulo.innerHTML = optsMod;
     }
+
+    if (!periodosMap.has('Módulo Único')) periodosMap.set('Módulo Único', '');
+    if (!periodosMap.has('Recuperação')) periodosMap.set('Recuperação', '');
+
+    let optsPeriodo = '';
+    periodosMap.forEach((intervalo, p) => {
+        const sufixoData = intervalo ? ` • ${intervalo}` : '';
+        optsPeriodo += `<option value="${p}" data-base-label="${p}">${p}${sufixoData}</option>`;
+    });
+    selectPeriodo.innerHTML = optsPeriodo;
 
     onTrocaModuloDiario();
 }
 
+function onTrocaModuloDiario() {
+    const selectModulo = document.getElementById('diario-select-modulo');
+    const selectPeriodo = document.getElementById('diario-select-periodo');
+    const opcaoModulo = selectModulo?.options[selectModulo.selectedIndex];
+
+    if (opcaoModulo && selectPeriodo) {
+        const sem = opcaoModulo.dataset.semestre;
+        const dtIni = opcaoModulo.dataset.inicio;
+        const dtFim = opcaoModulo.dataset.fim;
+        const intervalo = (dtIni && dtFim) ? `${dtIni} a ${dtFim}` : (dtIni || dtFim || '');
+
+        if (sem) {
+            selectPeriodo.value = sem;
+        }
+
+        // Atualiza o texto visível da opção selecionada com as datas exatas do módulo atual
+        const opcaoPeriodo = selectPeriodo.options[selectPeriodo.selectedIndex];
+        if (opcaoPeriodo) {
+            const baseLabel = opcaoPeriodo.dataset.baseLabel || opcaoPeriodo.value;
+            opcaoPeriodo.text = intervalo ? `${baseLabel} • ${intervalo}` : baseLabel;
+        }
+    }
+
+    pautaAtualDiario = [];
+    const cursoId = document.getElementById('diario-select-curso').value;
+    if (cursoId) {
+        carregarPautaDiario();
+    } else {
+        document.getElementById('tabela-diario').innerHTML =
+            '<tr><td colspan="7" class="py-10 text-center text-slate-400">Selecione um curso e módulo para lançar notas.</td></tr>';
+    }
+}
 function obterConfigAvaliacoesModulo(cursoId, moduloNome) {
     const curso = cursosGlobais.find(c => String(c.id) === String(cursoId));
     if (!curso) {
@@ -1575,9 +1639,18 @@ async function carregarPautaDiario() {
     `;
     theadRow.innerHTML = thHtml;
 
+    // Captura a data de início e fim do módulo selecionado para exibir ao lado do período
+    const selectModuloEl = document.getElementById('diario-select-modulo');
+    const optModAtual = selectModuloEl?.options[selectModuloEl.selectedIndex];
+    const dtIniMod = optModAtual?.dataset.inicio || '';
+    const dtFimMod = optModAtual?.dataset.fim || '';
+    const cronogramaMod = (dtIniMod && dtFimMod)
+        ? ` • ${dtIniMod} a ${dtFimMod}`
+        : (dtIniMod || dtFimMod ? ` • ${dtIniMod || dtFimMod}` : '');
+
     const infoBar = document.getElementById('diario-info-bar');
     infoBar.classList.remove('hidden');
-    document.getElementById('diario-titulo-pauta').innerText = `${curso?.nome_curso || 'Curso'} • ${modulo} (${periodo})`;
+    document.getElementById('diario-titulo-pauta').innerText = `${curso?.nome_curso || 'Curso'} • ${modulo} (${periodo}${cronogramaMod})`;
     document.getElementById('diario-docente-responsavel').innerText = `Docente Responsável: ${docenteNome}`;
 
     let registrosSalvos = [];
@@ -4315,17 +4388,6 @@ function filtrarTabelaDocumentosEmitidos() {
     document.querySelectorAll('#tabela-documentos-emitidos tr').forEach(tr => {
         tr.style.display = tr.textContent.toLowerCase().includes(termo) ? '' : 'none';
     });
-}
-
-function onTrocaModuloDiario() {
-    pautaAtualDiario = [];
-    const cursoId = document.getElementById('diario-select-curso').value;
-    if (cursoId) {
-        carregarPautaDiario();
-    } else {
-        document.getElementById('tabela-diario').innerHTML =
-            '<tr><td colspan="7" class="py-10 text-center text-slate-400">Selecione um curso e módulo para lançar notas.</td></tr>';
-    }
 }
 
 async function emitirReciboPdfAdmin(alunoId, competencia, btnElement) {
