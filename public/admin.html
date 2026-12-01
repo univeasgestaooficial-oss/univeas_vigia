@@ -843,39 +843,6 @@
                         </div>
                     </div>
 
-                    <!-- CONSOLIDAÇÃO SEMESTRAL (1º SEMESTRE vs 2º SEMESTRE DO ANO) -->
-                    <div class="bg-white p-5 sm:p-6 rounded-2xl shadow-sm border border-gray-100">
-                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 border-b border-gray-100 pb-3">
-                            <h4 class="text-xs sm:text-sm font-black text-gray-800 uppercase tracking-wider flex items-center">
-                                <span class="w-1 h-4 bg-teal-500 rounded mr-2 inline-block"></span>
-                                Consolidação Financeira por Semestre (<span id="fin-ano-consolidado" class="text-teal-600 ml-1">2026</span>)
-                            </h4>
-                            <span class="text-[11px] font-bold text-gray-400">1º Semestre (Jan–Jun) • 2º Semestre (Jul–Dez)</span>
-                        </div>
-
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <!-- 1º Semestre -->
-                            <div class="bg-teal-50/40 border border-teal-100 rounded-xl p-4 flex flex-col justify-between">
-                                <div class="flex items-center justify-between mb-2">
-                                    <span class="bg-teal-600 text-white px-2.5 py-1 rounded-md text-[10px] font-black uppercase tracking-wider">1º Semestre (Jan - Jun)</span>
-                                    <button type="button" onclick="selecionarSemestreRapido('1')" class="text-[11px] font-bold text-teal-700 hover:underline">Filtrar 1º Sem →</button>
-                                </div>
-                                <div class="grid grid-cols-3 gap-2 mt-2 text-xs">
-                                    <div class="bg-white p-2.5 rounded-lg border border-teal-100">
-                                        <span class="block text-[9px] font-bold text-gray-400 uppercase">Recebido</span>
-                                        <span id="cons-sem1-recebido" class="font-black text-green-600 text-sm">R$ 0,00</span>
-                                    </div>
-                                    <div class="bg-white p-2.5 rounded-lg border border-teal-100">
-                                        <span class="block text-[9px] font-bold text-gray-400 uppercase">A Receber</span>
-                                        <span id="cons-sem1-receber" class="font-black text-amber-600 text-sm">R$ 0,00</span>
-                                    </div>
-                                    <div class="bg-white p-2.5 rounded-lg border border-teal-100">
-                                        <span class="block text-[9px] font-bold text-gray-400 uppercase">Quitadas</span>
-                                        <span id="cons-sem1-qtd" class="font-black text-gray-800 text-sm">0 / 0</span>
-                                    </div>
-                                </div>
-                            </div>
-
                             <!-- 2º Semestre -->
                             <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col justify-between">
                                 <div class="flex items-center justify-between mb-2">
@@ -1624,7 +1591,7 @@ async function carregarPautaDiario() {
         <th class="py-3 px-4 text-center w-24 whitespace-nowrap">Faltas</th>
     `;
     colunasAvaliacaoDiarioAtual.forEach((av, i) => {
-        thHtml += `<th class="py-3 px-4 text-center w-28 whitespace-nowrap text-teal-700">${i + 1}. ${av.tipo} <span class="text-[9px] text-gray-400 font-normal">(Peso ${av.peso})</span></th>`;
+        thHtml += `<th class="py-3 px-4 text-center w-28 whitespace-nowrap text-teal-700">${i + 1}. ${av.tipo}</th>`;
     });
     thHtml += `
         <th class="py-3 px-4 text-center w-24 whitespace-nowrap">Média</th>
@@ -2781,7 +2748,7 @@ function adicionarDisciplina() {
 
             <div class="bg-orange-50/30 p-4 rounded-lg border border-orange-200 shadow-sm flex flex-col h-full">
                 <div class="flex items-center justify-between mb-3 border-b border-orange-100 pb-2">
-                    <label class="block text-[10px] font-bold text-orange-600 uppercase">Calendário de Avaliações e Pesos</label>
+                    <label class="block text-[10px] font-bold text-orange-600 uppercase">Calendário de Avaliações</label>
                     <button type="button" onclick="adicionarAvaliacao(${contadorDisciplina})" class="bg-orange-100 text-orange-700 hover:bg-orange-200 px-2 py-1.5 rounded text-[10px] font-bold uppercase transition flex items-center shadow-sm">
                         <i data-feather="plus" class="w-3 h-3 mr-1"></i> Add Prova/Trabalho
                     </button>
@@ -2824,10 +2791,6 @@ function adicionarAvaliacao(moduloId, dados = null) {
                 <option value="pratica" ${dados?.tipo === 'pratica' ? 'selected' : ''}>Avaliação Prática</option>
                 <option value="desafio" ${dados?.tipo === 'desafio' ? 'selected' : ''}>Desafio Gamificado</option>
             </select>
-        </div>
-        <div class="w-16">
-            <label class="block text-[8px] font-bold text-orange-600 uppercase mb-0.5">Peso</label>
-            <input type="number" step="0.5" min="0.5" value="${dados?.peso || 1}" class="w-full border border-gray-200 rounded px-1.5 py-1.5 text-xs text-center font-bold text-orange-700 focus:outline-orange-500 input-aval-peso">
         </div>
         <div class="flex-1">
             <label class="block text-[8px] font-bold text-gray-400 uppercase mb-0.5">Data</label>
@@ -3048,12 +3011,12 @@ function verDetalhesCurso(id_firebase) {
             const avaliacoes = mod.avaliacoes || [];
             if (avaliacoes.length > 0) {
                 htmlAvaliacoes = '<div class="mt-4 border-t border-gray-200 pt-3"><p class="text-[10px] font-black text-orange-600 uppercase mb-2"><i data-feather="calendar" class="w-3 h-3 inline mr-1"></i> Avaliações Cadastradas:</p><div class="flex flex-col gap-2">';
+
                 avaliacoes.forEach(aval => {
                     let tipoNome = aval.tipo ? aval.tipo.toUpperCase() : 'AVALIAÇÃO';
-                    let pesoTexto = aval.peso ? ` (Peso ${aval.peso})` : '';
                     htmlAvaliacoes += `
                         <div class="bg-orange-50 border border-orange-100 text-orange-800 px-3 py-2 rounded-lg text-xs font-bold shadow-sm flex flex-wrap items-center justify-between gap-2">
-                            <span>${tipoNome}${pesoTexto}</span>
+                            <span>${tipoNome}</span>
                             <span class="bg-white px-2 py-1 rounded text-orange-600">Data: ${aval.data || 'A definir'} | Horário: ${aval.hora_inicio || '--:--'} às ${aval.hora_fim || '--:--'}</span>
                         </div>`;
                 });
@@ -3713,54 +3676,6 @@ function aoMudarModoSemestreFinanceiro() {
     loadFinanceiro();
 }
 
-function selecionarSemestreRapido(numSemestre) {
-    const selModo = document.getElementById('filtro-semestre-financeiro');
-    if (selModo) {
-        selModo.value = numSemestre;
-        aoMudarModoSemestreFinanceiro();
-    }
-}
-
-function calcularConsolidacaoSemestralAnual(listaAlunos, anoBase) {
-    const resumo = {
-        sem1: { recebido: 0, receber: 0, pagas: 0, total: 0 },
-        sem2: { recebido: 0, receber: 0, pagas: 0, total: 0 }
-    };
-
-    const hoje = new Date();
-    const compLimiteHoje = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`;
-
-    listaAlunos.forEach(aluno => {
-        for (let m = 1; m <= 12; m++) {
-            const comp = `${anoBase}-${String(m).padStart(2, '0')}`;
-            if (comp > compLimiteHoje) continue;
-            if (!alunoElegivelNoMesFinanceiro(aluno, comp)) continue;
-
-            const parcela = obterParcelaDoMes(aluno, comp);
-            const valor = parseFloat(parcela.valor || calcularValorMensalidadeAluno(aluno) || 0);
-            const alvo = m <= 6 ? resumo.sem1 : resumo.sem2;
-
-            alvo.total++;
-            if (parcela.status === 'Pago') {
-                alvo.recebido += valor;
-                alvo.pagas++;
-            } else {
-                alvo.receber += valor;
-            }
-        }
-    });
-
-    const elAno = document.getElementById('fin-ano-consolidado');
-    if (elAno) elAno.innerText = anoBase;
-
-    document.getElementById('cons-sem1-recebido').innerText = resumo.sem1.recebido.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-    document.getElementById('cons-sem1-receber').innerText = resumo.sem1.receber.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-    document.getElementById('cons-sem1-qtd').innerText = `${resumo.sem1.pagas} / ${resumo.sem1.total}`;
-
-    document.getElementById('cons-sem2-recebido').innerText = resumo.sem2.recebido.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-    document.getElementById('cons-sem2-receber').innerText = resumo.sem2.receber.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-    document.getElementById('cons-sem2-qtd').innerText = `${resumo.sem2.pagas} / ${resumo.sem2.total}`;
-}
 
 async function loadFinanceiro() {
     const inputMes = document.getElementById('filtro-mes-financeiro');
@@ -3787,8 +3702,6 @@ async function loadFinanceiro() {
     alunosGlobais = lista;
     registrosFinanceiroMesAtual = [];
 
-    // Atualiza o painel comparativo 1º Semestre vs 2º Semestre
-    calcularConsolidacaoSemestralAnual(lista, anoSelecionado);
 
     // Define as competências (YYYY-MM) que serão listadas na tabela
     const hoje = new Date();
